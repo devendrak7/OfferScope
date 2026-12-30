@@ -1,6 +1,6 @@
 # OfferScope
 
-A beginner-friendly Python CLI tool that turns raw, unstructured job/internship postings into structured data using Regex, then analyzes them with Pandas and NumPy.
+A beginner-friendly Python CLI tool that turns raw, unstructured job/internship postings into structured data using Regex, then analyzes them with Pandas.
 
 ## Problem Statement
 
@@ -8,7 +8,7 @@ Job and internship postings are written as free-form paragraphs. Pay appears in 
 
 ## What OfferScope Does
 
-OfferScope reads postings from `.txt` files, extracts fields (stipend, duration, skills, location, work mode, job type) using Regex, builds a structured table with Pandas, and reports statistics using Pandas and NumPy — all from the terminal.
+OfferScope reads postings from `.txt` files, extracts fields (stipend, duration, skills, location, work mode, job type) using Regex, builds a structured table with Pandas, and reports statistics using Pandas — all from the terminal.
 
 ## Workflow
 
@@ -17,7 +17,7 @@ Raw TXT postings
    → Loader (reads files, splits postings)
    → Regex Extractors (pull structured fields from text)
    → Cleaner (build a Pandas DataFrame, convert numeric columns)
-   → Analyzer (Pandas + NumPy statistics)
+   → Analyzer (Pandas statistics)
    → Reports (print to terminal)
    → Exporter (CSV / JSON / TXT)
 ```
@@ -33,15 +33,14 @@ Raw TXT postings
 - Extraction quality report (how many postings had missing/ambiguous fields)
 - Search/filter postings by skill, title or location
 - Export results to CSV, JSON and TXT
-- Reads postings from any number of `.txt` files in `data/raw/`, with bundled sample data as a fallback
+- Loads postings from the bundled sample file
 
 ## Technologies Used
 
 | Technology | Role |
 |---|---|
 | Python (`re`, `json`, `pathlib`) | Core logic, file handling, Regex, config loading |
-| Pandas | DataFrame, type conversion, filtering, grouping, export |
-| NumPy | Mean, median, standard deviation, percentiles |
+| Pandas | DataFrame, statistics, filtering, export |
 
 No frameworks, databases, ML or web scraping are used.
 
@@ -53,7 +52,7 @@ offerscope/
 ├── loader.py         # reads .txt files, splits into postings
 ├── extractors.py      # all Regex extraction logic
 ├── cleaner.py         # builds the Pandas DataFrame
-├── analyzer.py         # Pandas + NumPy analysis
+├── analyzer.py         # Pandas analysis
 ├── reports.py          # prints analysis results
 ├── exporter.py          # CSV / JSON / TXT export
 ├── ui.py                 # menu text and input handling
@@ -61,23 +60,19 @@ offerscope/
 │   ├── skills.json        # skill name → list of aliases
 │   └── settings.json       # list of recognized cities
 ├── data/
-│   ├── raw/                 # your own postings (not tracked by Git)
-│   ├── sample/                # bundled demo postings (tracked)
-│   └── output/                  # generated exports (not tracked by Git)
-├── tests/
-│   ├── test_extractors.py
-│   └── test_pipeline.py
+│   ├── sample/              # bundled demo postings (tracked)
+│   └── output/              # generated exports (not tracked by Git)
 ├── requirements.txt
 └── README.md
 ```
 
 ## Module Responsibilities
 
-- **`loader.py`** — reads a `.txt` file (or every `.txt` file in a folder), splits it on `----------`, removes empty postings.
+- **`loader.py`** — reads a `.txt` file, splits it on `----------`, removes empty postings.
 - **`extractors.py`** — one function per field, using Regex on the raw posting text.
 - **`cleaner.py`** — calls the extractors for each posting and builds a Pandas DataFrame with correctly typed numeric columns.
-- **`analyzer.py`** — stipend statistics, outlier detection, skill demand, skill vs pay, using Pandas and NumPy.
-- **`reports.py`** — only prints results computed elsewhere; no calculation happens here.
+- **`analyzer.py`** — stipend statistics, outlier detection, skill demand, skill vs pay, using Pandas.
+- **`reports.py`** — prints the stipend, skill, skill-pay and quality reports.
 - **`exporter.py`** — writes the DataFrame to CSV/JSON/TXT, creating the output folder if needed.
 - **`ui.py`** — the menu text and reading the user's choice.
 - **`main.py`** — the menu loop that ties everything together.
@@ -113,11 +108,7 @@ So `3 months` becomes `12.9` weeks. All durations are stored in weeks for consis
 
 ## How Pandas Is Used
 
-Pandas builds the structured table from extracted records, converts stipend columns to numeric (turning missing values into `NaN` with `pd.to_numeric(..., errors="coerce")`), filters rows for search, groups skills with `.explode()` + `.value_counts()`, and exports the final table to CSV/JSON/TXT.
-
-## How NumPy Is Used
-
-NumPy computes the mean, median, standard deviation and percentiles (25th/75th/90th) of the stipend data, converting the cleaned Pandas Series into a NumPy array first.
+Pandas builds the structured table from extracted records, computes mean, median, standard deviation and percentiles with `describe()` and `quantile()`, finds outliers using the IQR method, groups skills with `.explode()` + `.value_counts()`, filters rows for search, and exports the table.
 
 ## Analysis Performed
 
@@ -153,7 +144,7 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Choose option 1 to load data. If `.txt` files exist in `data/raw/`, they are read automatically; otherwise the bundled sample data is used.
+Choose option 1 to load the bundled sample data.
 
 ## Sample Data
 
@@ -168,10 +159,6 @@ Outliers: [62500.0]
 
 Real postings can be added as `.txt` files inside `data/raw/` (see "Providing Real Data" below).
 
-## Providing Real Data
-
-You don't need to combine every posting into one file by hand. Place any number of `.txt` files inside `data/raw/` — for example, one file per website you copied postings from, with individual postings inside each file separated by `----------`. The loader automatically reads every `.txt` file in that folder. If `data/raw/` is empty, the program falls back to the bundled sample data, so the demo always works.
-
 ## Output/Export Formats
 
 Exporting (option 7) writes the current DataFrame to:
@@ -183,17 +170,6 @@ data/output/postings.txt
 ```
 
 The `data/output/` folder is created automatically if it doesn't exist and is not tracked by Git.
-
-## Testing
-
-Tests use Python's built-in `assert` — no extra library.
-
-```bash
-python tests/test_extractors.py
-python tests/test_pipeline.py
-```
-
-`test_extractors.py` checks each Regex extractor individually (stipend formats, unrelated numbers, duration, work mode, job type, pay status, skills, location). `test_pipeline.py` checks the loader, DataFrame construction, outlier detection, skill demand/pay rules, NumPy statistics and export.
 
 ## Limitations
 
@@ -215,6 +191,8 @@ OfferScope is a V1 educational project.
 - Duplicate posting detection
 - Required vs nice-to-have skill distinction
 - More cities and skill aliases in the config files
+- Load your own `.txt` files from `data/raw/`
+- Add automated tests
 - Better handling of yearly (non-LPA) rupee amounts
 
 ## Author
